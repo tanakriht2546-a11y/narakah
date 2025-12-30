@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Surprise for You! ✨</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom right, #ffa9c5, #7ae2ff);
+            font-family: 'Sukhumvit Set', 'Arial', sans-serif;
+            overflow: hidden;
+            touch-action: manipulation;
+            transition: background 0.5s ease-in-out;
+        }
+        
+        /*กล่องปริศนา*/
+        .intro-card {
+            text-align: center;
+            background: white;
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgb(231, 195, 195);
+            width: 85%;
+            max-width: 400px;
+            transition: all 0.5s ease-in-out;
+            transform: scale(1);
+            opacity: 1;
+        }
+        .intro-card.hidden {
+            transform: scale(0.8);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .intro-card h1 { color: #e988ab; font-size: 28px; margin-bottom: 15px; }
+        .intro-card p { color: #555; font-size: 16px; margin-bottom: 25px; }
+        
+        .mystery-box {
+            width: 120px; height: 120px;
+            background: #ff7043;
+            border-radius: 25px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            box-shadow: 0 8px 15px rgb(231, 187, 187);
+            position: relative; /* เพิ่มเพื่อให้เอฟเฟกต์เกาะกับตัวกล่อง */
+        }
+
+        /* --- การ์ดคำถาม --- */
+        .question-card {
+            text-align: center;
+            background: rgb(230, 197, 197);
+            padding: 40px 20px;
+            border-radius: 40px;
+            box-shadow: 0 15px 35px rgb(252, 252, 252);
+            width: 85%;
+            max-width: 400px;
+            position: absolute;
+            transform: scale(0);
+            opacity: 0;
+            transition: all 0.5s ease-in-out;
+        }
+        .question-card.active { transform: scale(1); opacity: 1; }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            position: relative;
+            height: 140px;
+        }
+
+        button {
+            width: 200px; height: 55px;
+            border-radius: 30px; border: none;
+            font-size: 18px; font-weight: bold;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #yesBtn { background: #e988ab; color: rgb(255, 255, 255); box-shadow: 0 5px 15px rgba(255, 77, 141, 0.4); z-index: 10; }
+        #noBtn { background: #e988ab; color: rgb(255, 255, 255); position: absolute; top: 70px; }
+
+        /* --- ส่วนของเสียงและวอลลุ่ม --- */
+        .music-ui {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            z-index: 2000;
+        }
+
+        .music-btn {
+            background: rgba(255, 255, 255, 0.9);
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 0, 0, 0.1);
+            font-size: 20px;
+        }
+
+        .volume-slider-container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 5px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        #volumeSlider {
+            writing-mode: bt-lr; 
+            -webkit-appearance: slider-vertical; 
+            width: 8px;
+            height: 80px;
+            cursor: pointer;
+        }
+
+        /* --- เอฟเฟกต์ใหม่: ประกายตอนเปิดกล่อง --- */
+        .box-sparkle {
+            position: absolute;
+            font-size: 1.5em;
+            pointer-events: none;
+            z-index: 5;
+            animation: explodeSparkle 0.8s forwards ease-out;
+            opacity: 0;
+        }
+
+        @keyframes explodeSparkle {
+            0% { transform: translate(0, 0) scale(0); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(1.5); opacity: 0; }
+        }
+
+        /* เอฟเฟกต์หัวใจกระจาย */
+        .celebrate {
+            font-size: 20px;
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            animation: fadeOutUp 2s forwards;
+        }
+        @keyframes fadeOutUp {
+            from { transform: translateY(0); opacity: 1; }
+            to { transform: translateY(-50px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bgMusic" loop>
+        <source src="https://files.catbox.moe/fzjvoy.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="music-ui" id="musicUI">
+        <div class="music-btn" id="musicToggle">🎵</div>
+        <div class="volume-slider-container">
+            <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.3">
+        </div>
+    </div>
+
+    <div class="intro-card" id="introCard">
+        <h1>สวัสดีครับพอดีเรา<br>มีเรื่องจะบอก✨</h1>
+        <p>เเกลองจิ้มที่อุ้งเท้ามังคุดดูสิ</p>
+        <div class="mystery-box" id="openBox">
+            <img src="https://i.postimg.cc/nhCRrpJs/emew.jpg" style="width: 100%; height: 100%; object-fit: cover; border-radius: 20px;">
+        </div>
+    </div>
+
+    <div class="question-card" id="questionCard">
+        <img id="icon" src="https://i.postimg.cc/xC6YY9Qg/images-(1).jpg" style="width: 100px; height: 100px; border-radius: 50%; margin-bottom: 20px; object-fit: cover;">
+        <h2 id="questionText"><br>เราชอบเเกนะ<br>ลองคุยกันดูมั้ย</h2>
+        <div class="btn-group">
+            <button id="yesBtn">ได้คั้บเบบี๋❤️</button>
+            <button id="noBtn">อาจจะยัง❌</button>
+        </div>
+    </div>
+
+    <script>
+        const introCard = document.getElementById('introCard');
+        const openBox = document.getElementById('openBox');
+        const questionCard = document.getElementById('questionCard');
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+        const questionText = document.getElementById('questionText');
+        const icon = document.getElementById('icon');
+        
+        const bgMusic = document.getElementById('bgMusic');
+        const musicUI = document.getElementById('musicUI');
+        const musicToggle = document.getElementById('musicToggle');
+        const volumeSlider = document.getElementById('volumeSlider');
+        let isPlaying = false;
+
+        bgMusic.volume = 0.3;
+
+        // เมื่อกดเปิดกล่อง
+        openBox.addEventListener('click', (e) => {
+            // 1. เล่นเพลง
+            bgMusic.play().then(() => {
+                isPlaying = true;
+                musicUI.style.display = 'flex';
+            }).catch(e => console.log("Play blocked"));
+
+            // 2. เอฟเฟกต์ประกายไฟกระจายออกจากจุดที่จิ้ม
+            for (let i = 0; i < 12; i++) {
+                createBoxSparkle(e);
+            }
+
+            // 3. เปลี่ยนหน้า
+            introCard.classList.add('hidden'); 
+            setTimeout(() => {
+                questionCard.classList.add('active'); 
+                document.body.style.background = 'linear-gradient(to bottom right, #f3e5f5, #e0f7fa)';
+            }, 500); 
+        });
+
+        // ฟังก์ชันสร้างประกายไฟ
+        function createBoxSparkle(e) {
+            const sparkle = document.createElement('div');
+            const icons = ['✨', '⭐', '🌟', '💫'];
+            sparkle.innerHTML = icons[Math.floor(Math.random() * icons.length)];
+            sparkle.classList.add('box-sparkle');
+            
+            // กำหนดทิศทางกระจายแบบสุ่ม 360 องศา
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = 50 + Math.random() * 100;
+            const dx = Math.cos(angle) * velocity;
+            const dy = Math.sin(angle) * velocity;
+
+            sparkle.style.setProperty('--dx', `${dx}px`);
+            sparkle.style.setProperty('--dy', `${dy}px`);
+            
+            // วางตำแหน่งที่จุดจิ้ม
+            sparkle.style.left = `50%`;
+            sparkle.style.top = `50%`;
+            
+            openBox.appendChild(sparkle);
+            setTimeout(() => sparkle.remove(), 800);
+        }
+
+        musicToggle.addEventListener('click', () => {
+            if (isPlaying) {
+                bgMusic.pause();
+                musicToggle.innerHTML = "🔇";
+            } else {
+                bgMusic.play();
+                musicToggle.innerHTML = "🎵";
+            }
+            isPlaying = !isPlaying;
+        });
+
+        volumeSlider.addEventListener('input', (e) => {
+            bgMusic.volume = e.target.value;
+        });
+
+        let noBtnMoved = false;
+        noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveNoButton(); noBtnMoved = true; });
+        noBtn.addEventListener('mouseover', () => { if (!noBtnMoved) moveNoButton(); });
+
+        function moveNoButton() {
+            const containerRect = questionCard.getBoundingClientRect();
+            const btnRect = noBtn.getBoundingClientRect();
+            const minX = containerRect.left + 20;
+            const maxX = containerRect.right - btnRect.width - 20;
+            const minY = containerRect.top + 20;
+            const maxY = containerRect.bottom - btnRect.height - 20;
+            noBtn.style.left = `${Math.random() * (maxX - minX) + minX}px`;
+            noBtn.style.top = `${Math.random() * (maxY - minY) + minY}px`;
+        }
+
+        yesBtn.addEventListener('click', () => {
+            questionText.innerHTML = "คนอะไร<br>น่ารักที่สุดเลยคั้บบ❤️✨";
+            icon.src = "https://i.postimg.cc/PrxJCFFd/images.jpg";
+            noBtn.style.display = 'none';
+            yesBtn.innerHTML = "จุ๊บมั๊วววว";
+            for(let i=0; i<30; i++) {
+                setTimeout(() => createCelebrationElement('heart'), i * 70);
+            }
+        });
+
+        function createCelebrationElement(type) {
+            const element = document.createElement('div');
+            element.classList.add('celebrate');
+            if (type === 'heart') {
+                const img = document.createElement('img');
+                img.src = 'https://i.postimg.cc/PrxJCFFd/images.jpg';
+                img.style.width = (30 + Math.random() * 20) + 'px';
+                img.style.borderRadius = '50%';
+                element.appendChild(img);
+            }
+            element.style.left = Math.random() * 100 + 'vw';
+            element.style.top = Math.random() * 100 + 'vh';
+            document.body.appendChild(element);
+            setTimeout(() => element.remove(), 2000);
+        }
+    </script>
+</body>
+</html>
